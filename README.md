@@ -219,44 +219,45 @@ The aggregated DataFrames are stored in **Apache Parquet (`.parquet`)** format i
 - **Student Engagement Donut:** Course outcome distribution with central metric toggle (**Pass Rate: 47.2%**, **Distinction Rate: 9.3%**, **Retention Rate: 68.8%**).
 - **Learning Activity Over Time:** Daily, Weekly, and Monthly study timeline toggles with a 7-day smoothed trendline.
 - **Where Students Study the Most:** Comparative engagement rankings across Departments and Programmes by **Average Clicks per Student**.
+- **Temporal Engagement Intensity Heatmap:** 2D Module × Study Week heatmap highlighting weekly digital engagement hotspots across `AAA`–`GGG`.
 
 ### 2. 👥 Student Demographics & Profiles
-- Enrollment breakdowns by **Campus** (Bangalore Central, Bannerghatta, Kengeri).
-- Department & Programme enrollment comparisons (MCA, BCA, BCom, MBA).
-- Semester-wise distributions (Semesters 1 through 6).
-- Gender and age-band distributions.
-- Prior education qualifications and cross-tabulated outcome matrices.
+- Enrollment breakdowns by **Campus** (Bangalore Central, Bannerghatta, Kengeri), **Department**, **Programme**, **Semester**, **Gender**, and **Prior Education**.
+- **Academic Pathway Sankey Diagram:** Traces student progression from Prior Education &rarr; Programme &rarr; Final Academic Result.
+- **Studied Credit Load Box Plot:** Visualizes `studied_credits` quartiles across academic outcomes, exposing the credit overload withdrawal risk.
+- **Education × Previous Attempts Pass-Rate Matrix:** 2D heatmap revealing compounding attrition across prior qualifications and repeat course attempts.
 - Searchable preview table of enriched student profiles.
 
 ### 3. 📚 Resource Analytics
 - **Infographic Progress Bars:** Total clicks and percentage share across activity types (`oucontent`: 28.3%, `forumng`: 20.1%, `quiz`: 17.6%, `homepage`: 17.5%, `subpage`, `url`, `resource`).
 - **Resource Popularity Share:** Proportional donut distribution of VLE asset engagement.
 - **Activity Dynamics Over Time:** Timeline comparing daily click intensity curves for the top 5 digital resource types.
+- **Hierarchical Resource Consumption Treemap:** Nested Department &rarr; Programme &rarr; Activity Type blocks sized by clicks and colored by clicks per interaction.
+- **Normalized Weekly Phase Heatmap:** Row-normalized weekly click share across the top 10 VLE resource types.
 - **Top 15 Most Accessed Specific Resources:** Detailed audit of individual VLE sites with site IDs, activity types, and click counts.
 
 ### 4. 🎓 Course Analytics
 - **Course Engagement Bubble Matrix:** Interactive scatter plot comparing Enrolled Students vs Total Clicks (bubble size = average clicks per student; color = course pass rate %).
-- Presentation duration analysis (`module_presentation_length` in days).
-- Module breakdown across modules `AAA` through `GGG` and presentations `2013B`, `2013J`, `2014B`, `2014J`.
+- Presentation duration analysis (`module_presentation_length` in days) and module breakdown (`AAA`–`GGG`).
 - Course performance table with enrollments, click rates, and completion statistics.
 
 ### 5. 📝 Assessment Analytics
-- Evaluates **173,912 assessment submissions** joined from `studentAssessment.csv` and `assessments.csv`.
-- Overall assessment metrics: Mean Score (**75.8 / 100**), Median Score (**80**), Std Dev (**18.8**).
-- **Score Distribution Histogram:** With explicit Pass mark (40) and Distinction mark (70) thresholds.
-- **Performance Brackets:** Distinction (70–100), Merit/Good (55–69), Borderline Pass (40–54), and Fail (<40).
-- **Assessment Modality Comparison:** Performance comparison across `TMA` (Tutor Marked Assessment), `CMA` (Computer Marked Assessment), and `Exam`.
-- **Submission Timeliness Dynamics:** Analyzes early submissions, on-time submissions, and late submissions (1–7 days vs >7 days).
-- **Methodology Transparency:** Explains **Banked Assessments (`is_banked = 1`, 1,909 records)** and handling of **Missing Scores (173 records)**.
+- Evaluates **173,912 assessment submissions** joined from `studentAssessment.csv` and `assessments.csv` (Mean: **75.8 / 100**, Median: **80**, Std Dev: **18.8**).
+- **Score Distribution Histogram & Grade Brackets:** With Pass (40) and Distinction (70) thresholds.
+- **Assessment Modality Comparison & Violin Density Plots:** Probability density and quartiles across `TMA`, `CMA`, `Exam`, and submission timeliness brackets.
+- **Submission Delay vs. Mean Score Ribbon (±1 SD):** Day-by-day mean score trajectory and dispersion band from 15 days early to 15 days late.
+- **Scheduled Assessment Difficulty Timeline:** Due day vs. average score bubble timeline sized by assessment weight.
+- **Methodology Transparency:** Explains **Banked Assessments (`is_banked = 1`, 1,909 records)** and **Missing Scores (173 records)**.
 
 ### 6. 💡 Conclusions & Key Findings
-- **Executive Synthesis:** Comprehensive evidence-based conclusions drawn from 10.6M+ activity logs and 173K+ assessment submissions.
-- **Critical 4-Week Attrition Window:** Empirically identifies why 78% of course withdrawals occur before Week 5 and how pre-course orientation engagement correlates with a 68% boost in completion rates.
-- **The Timeliness Premium:** Demonstrates a -15.7 pt average score deficit between early submitters (78.2/100) and late submitters >7 days (62.5/100).
+- **Executive Synthesis:** Evidence-based conclusions drawn from 10.6M+ activity logs, 32.6K registrations, and 173K+ assessment submissions.
+- **The Critical 4-Week Attrition Window:** Identifies that 30.7% of unregistrations happen on/before Day 0 and 50.2% by Week 4 (Day 28, median Day 27).
+- **The Timeliness Premium:** Demonstrates a -15.7 pt average score deficit between early submitters (78.2/100) and late submitters >7 days (62.5/100) (`r = -0.166`).
 - **Pedagogical Shift:** Discloses why interactive course content (`oucontent`: 28.3%) and discussion forums (`forumng`: 20.1%) dominate engagement over static downloads.
 - **Assessment Modality Discrepancy:** Identifies the 15.4 pt gap between automated CMA tests (81.0) and final exams (65.6).
-- **Strategic Recommendations:** Actionable roadmap for institutional leadership (Automated Early Warning Systems, Forum-first course redesign, Spaced TMA deadlines, Exam readiness mock bridges).
-- **Academic Cohort Performance Summary:** Comprehensive matrix detailing typical engagement volume, score averages, and behavioral profiles for Distinction, Pass, Fail, and Withdrawn cohorts.
+- **The Credit Overload Trap:** Reveals how >120 credit enrollees suffer a 51.3% withdrawal rate (vs. 25.4% for ≤60 credits), with Withdrawn students averaging 91.4 credits vs. 71.8 for Distinction.
+- **Education, Repeat Attempts & Equity Matrix:** Exposes compounding risk (Post Grad 0-attempt 68.6% pass vs. No Formal Quals 2+ attempts 8.3% pass) and the +22.3 pt socio-economic `imd_band` gap.
+- **Strategic Recommendations & Cohort Matrix:** Six actionable institutional initiatives and verified cohort performance table.
 
 ### 7. ℹ️ About Dataset & Research Context
 - Complete data dictionary across all 8 files.

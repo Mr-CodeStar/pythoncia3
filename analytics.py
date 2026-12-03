@@ -435,3 +435,276 @@ def get_assessment_analytics(filtered_data: dict) -> dict:
         "timeliness": timeliness,
         "raw_valid_scores": valid_scores,
     }
+
+
+def get_module_week_heatmap_data(filtered_data: dict) -> pd.DataFrame:
+    """
+    Aggregates total clicks across Course Module (rows) and Study Week (columns)
+    for a 2D engagement intensity heatmap.
+    """
+    daily = filtered_data["daily_activity"]
+    if daily.empty:
+        return pd.DataFrame()
+
+    df = daily[["code_module", "date", "total_clicks"]].copy()
+    df["study_week"] = np.floor(df["date"] / 7).astype(int)
+    piv = df.pivot_table(
+        index="code_module",
+        columns="study_week",
+        values="total_clicks",
+        aggfunc="sum",
+        fill_value=0
+    ).sort_index()
+    return piv
+
+
+def get_student_pathway_sankey_data(filtered_data: dict) -> dict:
+    """
+    Computes multi-stage student flow links:
+    Prior Education -> Programme -> Final Result for a Sankey Diagram.
+    """
+    si = filtered_data["student_info"]
+    if si.empty:
+        return {"labels": [], "sources": [], "targets": [], "values": [], "node_colors": []}
+
+    df = si[["highest_education", "programme", "final_result"]].dropna()
+    if df.empty:
+        return {"labels": [], "sources": [], "targets": [], "values": [], "node_colors": []}
+
+    edu_order = [
+        "Post Graduate Qualification",
+        "HE Qualification",
+        "A Level or Equivalent",
+        "Lower Than A Level",
+        "No Formal quals",
+    ]
+    edu_nodes = [e for e in edu_order if e in df["highest_education"].unique()] + [
+        e for e in sorted(df["highest_education"].unique()) if e not in edu_order
+    ]
+    prog_nodes = sorted(df["programme"].unique().tolist())
+    res_order = ["Distinction", "Pass", "Fail", "Withdrawn"]
+    res_nodes = [r for r in res_order if r in df["final_result"].unique()]
+
+    labels = edu_nodes + prog_nodes + res_nodes
+    idx_map = {name: i for i, name in enumerate(labels)}
+
+    # Palette matching Light SaaS theme
+    edu_palette = ["#4F46E5", "#6366F1", "#818CF8", "#A5B4FC", "#CBD5E1"]
+    res_palette = {
+        "Distinction": "#0284C7",
+        "Pass": "#6366F1",
+        "Fail": "#EC4899",
+        "Withdrawn": "#94A3B8",
+    }
+    node_colors = (
+        [edu_palette[i % len(edu_palette)] for i in range(len(edu_nodes))]
+        + ["#8B5CF6"] * len(prog_nodes)
+        + [res_palette.get(r, "#64748B") for r in res_nodes]
+    )
+
+    s1 = df.groupby(["highest_education", "programme"]).size().reset_index(name="value")
+    s2 = df.groupby(["programme", "final_result"]).size().reset_index(name="value")
+
+    sources, targets, values, link_colors = [], [], [], []
+    for _, row in s1.iterrows():
+        sources.append(idx_map[row["highest_education"]])
+        targets.append(idx_map[row["programme"]])
+        values.append(int(row["value"]))
+        link_colors.append("rgba(99, 102, 241, 0.22)")
+
+    res_link_rgba = {
+        "Distinction": "rgba(2, 132, 199, 0.28)",
+        "Pass": "rgba(99, 102, 241, 0.24)",
+        "Fail": "rgba(236, 72, 153, 0.28)",
+        "Withdrawn": "rgba(148, 163, 184, 0.28)",
+    }
+    for _, row in s2.iterrows():
+        sources.append(idx_map[row["programme"]])
+        targets.append(idx_map[row["final_result"]])
+        values.append(int(row["value"]))
+        link_colors.append(res_link_rgba.get(row["final_result"], "rgba(148, 163, 184, 0.2)"))
+
+    return {
+        "labels": labels,
+        "sources": sources,
+        "targets": targets,
+        "values": values,
+        "node_colors": node_colors,
+        "link_colors": link_colors,
+    }
+
+
+def get_credit_load_by_result(filtered_data: dict) -> pd.DataFrame:
+    """
+    Returns studied_credits paired with final_result for box-plot overload analysis.
+    """
+    si = filtered_data["student_info"]
+    if si.empty:
+        return pd.DataFrame(columns=["final_result", "studied_credits"])
+    return si[["final_result", "studied_credits"]].dropna()
+
+
+def get_education_attempts_matrix(filtered_data: dict) -> pd.DataFrame:
+    """
+    Computes Pass Rate (%) matrix across Prior Education x Previous Attempts (0, 1, 2+).
+    """
+    si = filtered_data["student_info"]
+    if si.empty:
+        return pd.DataFrame()
+
+    df = si[["highest_education", "num_of_prev_attempts", "final_result"]].dropna().copy()
+    if df.empty:
+        return pd.DataFrame()
+
+    df["attempts_grp"] = np.where(
+        df["num_of_prev_attempts"] >= 2,
+        "2+ Prev Attempts",
+        np.where(df["num_of_prev_attempts"] == 1, "1 Prev Attempt", "0 Prev Attempts")
+    )
+    df["passed"] = df["final_result"].isin(["Pass", "Distinction"]).astype(float) * 100.0
+
+    piv = df.pivot_table(
+        index="highest_education",
+        columns="attempts_grp",
+        values="passed",
+        aggfunc="mean"
+    ).round(1)
+
+    col_order = [c for c in ["0 Prev Attempts", "1 Prev Attempt", "2+ Prev Attempts"] if c in piv.columns]
+    row_order = [
+        r for r in [
+            "Post Graduate Qualification",
+            "HE Qualification",
+            "A Level or Equivalent",
+            "Lower Than A Level",
+            "No Formal quals",
+        ] if r in piv.index
+    ] + [r for r in piv.index if r not in {
+        "Post Graduate Qualification", "HE Qualification", "A Level or Equivalent", "Lower Than A Level", "No Formal quals"
+    }]
+    return piv.reindex(index=row_order, columns=col_order)
+
+
+def get_resource_treemap_data(filtered_data: dict) -> pd.DataFrame:
+    """
+    Aggregates Department -> Programme -> Activity Type hierarchy from resource_types
+    for a Treemap visualization.
+    """
+    rt = filtered_data["resource_types"]
+    if rt.empty:
+        return pd.DataFrame()
+
+    tree = rt.groupby(["department", "programme", "activity_type"], as_index=False).agg(
+        total_clicks=("total_clicks", "sum"),
+        interactions=("interactions", "sum")
+    )
+    tree = tree[tree["total_clicks"] > 0].copy()
+    tree["clicks_per_interaction"] = (
+        tree["total_clicks"] / tree["interactions"].replace(0, np.nan)
+    ).fillna(0).round(2)
+    return tree
+
+
+def get_resource_phase_heatmap_data(filtered_data: dict) -> pd.DataFrame:
+    """
+    Computes row-normalized (%) weekly usage heatmap for the top 10 VLE activity types.
+    """
+    rt = filtered_data["resource_types"]
+    rt_time = filtered_data["resource_timeline"]
+    if rt.empty or rt_time.empty:
+        return pd.DataFrame()
+
+    top10 = rt.groupby("activity_type")["total_clicks"].sum().nlargest(10).index.tolist()
+    df = rt_time[rt_time["activity_type"].isin(top10)].copy()
+    if df.empty:
+        return pd.DataFrame()
+
+    df["study_week"] = np.floor(df["date"] / 7).astype(int)
+    piv = df.pivot_table(
+        index="activity_type",
+        columns="study_week",
+        values="sum_click",
+        aggfunc="sum",
+        fill_value=0
+    )
+    row_sums = piv.sum(axis=1).replace(0, np.nan)
+    norm = piv.div(row_sums, axis=0).mul(100).fillna(0).round(2)
+    norm = norm.reindex([t for t in top10 if t in norm.index])
+    return norm
+
+
+def get_assessment_violin_data(filtered_data: dict) -> pd.DataFrame:
+    """
+    Prepares valid score records labeled with assessment_type and timeliness bracket
+    for multi-group Violin density plots.
+    """
+    sa = filtered_data["student_assessment"]
+    if sa.empty:
+        return pd.DataFrame()
+
+    df = sa[["assessment_type", "score", "days_delay"]].dropna(subset=["score"]).copy()
+    if df.empty:
+        return pd.DataFrame()
+
+    conditions = [
+        df["days_delay"] < 0,
+        df["days_delay"] == 0,
+        (df["days_delay"] > 0) & (df["days_delay"] <= 7),
+        df["days_delay"] > 7,
+    ]
+    choices = ["Early (<0d)", "On-Time (0d)", "Late (1-7d)", "Late (>7d)"]
+    df["timeliness"] = np.select(conditions, choices, default="Unknown")
+    return df
+
+
+def get_delay_score_curve(filtered_data: dict) -> pd.DataFrame:
+    """
+    Computes mean score and +/- 1 std band by exact submission delay (-15 to +15 days).
+    """
+    sa = filtered_data["student_assessment"]
+    if sa.empty:
+        return pd.DataFrame()
+
+    df = sa[["days_delay", "score"]].dropna()
+    df = df[(df["days_delay"] >= -15) & (df["days_delay"] <= 15)]
+    if df.empty:
+        return pd.DataFrame()
+
+    curve = df.groupby("days_delay", as_index=False)["score"].agg(
+        count="count",
+        mean="mean",
+        std="std"
+    ).sort_values("days_delay")
+    curve = curve[curve["count"] >= 10].copy()
+    curve["std"] = curve["std"].fillna(0)
+    curve["mean"] = curve["mean"].round(1)
+    curve["upper"] = np.minimum(100.0, (curve["mean"] + curve["std"]).round(1))
+    curve["lower"] = np.maximum(0.0, (curve["mean"] - curve["std"]).round(1))
+    return curve
+
+
+def get_assessment_deadline_timeline(filtered_data: dict) -> pd.DataFrame:
+    """
+    Aggregates each assessment's scheduled deadline day, mean score, weight, and submission count
+    for an interactive Assessment Difficulty Timeline.
+    """
+    sa = filtered_data["student_assessment"]
+    if sa.empty:
+        return pd.DataFrame()
+
+    df = sa.dropna(subset=["assessment_date", "score"]).copy()
+    if df.empty:
+        return pd.DataFrame()
+
+    agg = df.groupby(
+        ["code_module", "course_id", "id_assessment", "assessment_type", "assessment_date", "weight"],
+        as_index=False
+    ).agg(
+        submissions=("score", "count"),
+        avg_score=("score", "mean"),
+        late_pct=("days_delay", lambda x: (x > 0).mean() * 100)
+    )
+    agg["avg_score"] = agg["avg_score"].round(1)
+    agg["late_pct"] = agg["late_pct"].round(1)
+    agg["weight_size"] = agg["weight"].fillna(10).clip(lower=5)
+    return agg.sort_values("assessment_date")

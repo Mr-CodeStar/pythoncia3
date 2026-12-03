@@ -774,6 +774,19 @@ if selected_page == "📊 Overview":
 
     st.markdown("</div>", unsafe_allow_html=True)
 
+    # New Visualization on Overview: 2D Module x Study Week Activity Intensity Heatmap
+    st.markdown("""
+    <div class="edupulse-card">
+        <div class="section-title">Temporal Engagement Intensity Heatmap (Module × Study Week)</div>
+        <div style="font-size:12px; color:#64748B; margin-bottom:12px;">
+            2D intensity matrix revealing when each course module experiences peak digital activity across pre-course and active study weeks.
+        </div>
+    """, unsafe_allow_html=True)
+    mod_wk_piv = analytics.get_module_week_heatmap_data(filtered_data)
+    fig_mod_hm = visualizations.create_module_week_heatmap(mod_wk_piv)
+    st.plotly_chart(fig_mod_hm, width="stretch", config={"displayModeBar": False})
+    st.markdown("</div>", unsafe_allow_html=True)
+
 
 # -----------------------------------------------------------------------------
 # 8. PAGE 2: STUDENT ANALYTICS
@@ -876,6 +889,46 @@ elif selected_page == "👥 Student Analytics":
         st.plotly_chart(fig_edu, width="stretch", config={"displayModeBar": False})
         st.markdown("</div>", unsafe_allow_html=True)
 
+    # New Visualizations on Student Analytics: Sankey Flow, Credit Load Boxplot, Education x Attempts Heatmap
+    st.markdown("""
+    <div class="edupulse-card">
+        <div class="section-title">Academic Pathway Flow (Prior Education → Programme → Final Outcome)</div>
+        <div style="font-size:12px; color:#64748B; margin-bottom:12px;">
+            Sankey flow diagram tracing how students with different educational backgrounds transition across degree programmes into final academic results.
+        </div>
+    """, unsafe_allow_html=True)
+    sankey_data = analytics.get_student_pathway_sankey_data(filtered_data)
+    fig_sankey = visualizations.create_student_pathway_sankey(sankey_data)
+    st.plotly_chart(fig_sankey, width="stretch", config={"displayModeBar": False})
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    sr_box, sr_hm = st.columns(2)
+    with sr_box:
+        st.markdown("""
+        <div class="edupulse-card">
+            <div class="section-title">Credit Load Distribution by Outcome (Box Plot)</div>
+            <div style="font-size:12px; color:#64748B; margin-bottom:12px;">
+                Quartiles, median, and spread of enrolled <code>studied_credits</code> across final outcomes—exposing the credit overload withdrawal risk.
+            </div>
+        """, unsafe_allow_html=True)
+        credit_df = analytics.get_credit_load_by_result(filtered_data)
+        fig_credit_box = visualizations.create_credit_load_boxplot(credit_df)
+        st.plotly_chart(fig_credit_box, width="stretch", config={"displayModeBar": False})
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    with sr_hm:
+        st.markdown("""
+        <div class="edupulse-card">
+            <div class="section-title">Pass Rate Matrix (Education × Previous Attempts)</div>
+            <div style="font-size:12px; color:#64748B; margin-bottom:12px;">
+                2D matrix heatmap showing combined Pass + Distinction rates (%) across prior qualifications and repeat course attempts.
+            </div>
+        """, unsafe_allow_html=True)
+        edu_attempts_piv = analytics.get_education_attempts_matrix(filtered_data)
+        fig_edu_hm = visualizations.create_education_attempts_heatmap(edu_attempts_piv)
+        st.plotly_chart(fig_edu_hm, width="stretch", config={"displayModeBar": False})
+        st.markdown("</div>", unsafe_allow_html=True)
+
     # Detailed Table Preview
     st.markdown("""
     <div class="edupulse-card">
@@ -976,6 +1029,34 @@ elif selected_page == "📚 Resource Analytics":
     fig_res_time = visualizations.create_resource_timeline_chart(res_data["timeline"])
     st.plotly_chart(fig_res_time, width="stretch", config={"displayModeBar": False})
     st.markdown("</div>", unsafe_allow_html=True)
+
+    # New Visualizations on Resource Analytics: Hierarchical Treemap + Weekly Phase Heatmap
+    rt_col1, rt_col2 = st.columns(2)
+    with rt_col1:
+        st.markdown("""
+        <div class="edupulse-card">
+            <div class="section-title">Hierarchical Resource Consumption Treemap</div>
+            <div style="font-size:12px; color:#64748B; margin-bottom:12px;">
+                Nested breakdown across Department → Programme → Activity Type sized by total clicks and shaded by clicks per visit.
+            </div>
+        """, unsafe_allow_html=True)
+        tree_df = analytics.get_resource_treemap_data(filtered_data)
+        fig_tree = visualizations.create_resource_treemap(tree_df)
+        st.plotly_chart(fig_tree, width="stretch", config={"displayModeBar": False})
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    with rt_col2:
+        st.markdown("""
+        <div class="edupulse-card">
+            <div class="section-title">Normalized Weekly Usage Phase Heatmap (%)</div>
+            <div style="font-size:12px; color:#64748B; margin-bottom:12px;">
+                Row-normalized share (%) of each resource type's clicks per study week—highlighting early reading vs. assessment-week surges.
+            </div>
+        """, unsafe_allow_html=True)
+        res_phase_piv = analytics.get_resource_phase_heatmap_data(filtered_data)
+        fig_res_hm = visualizations.create_resource_phase_heatmap(res_phase_piv)
+        st.plotly_chart(fig_res_hm, width="stretch", config={"displayModeBar": False})
+        st.markdown("</div>", unsafe_allow_html=True)
 
     # Top Individual Resources Table
     st.markdown("""
@@ -1269,6 +1350,60 @@ elif selected_page == "📝 Assessment Analytics":
 
     st.markdown("</div>", unsafe_allow_html=True)
 
+    # New Visualizations on Assessment Analytics: Violin Density Plots + Delay Ribbon + Deadline Timeline
+    v_df = analytics.get_assessment_violin_data(filtered_data)
+    av_1, av_2 = st.columns(2)
+    with av_1:
+        st.markdown("""
+        <div class="edupulse-card">
+            <div class="section-title">Score Density by Assessment Modality (Violin Plot)</div>
+            <div style="font-size:12px; color:#64748B; margin-bottom:12px;">
+                Probability density, quartiles, and mean markers comparing CMA, TMA, and Exam scoring distributions.
+            </div>
+        """, unsafe_allow_html=True)
+        fig_v_mod = visualizations.create_assessment_violin_chart(v_df, group_col="assessment_type")
+        st.plotly_chart(fig_v_mod, width="stretch", config={"displayModeBar": False})
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    with av_2:
+        st.markdown("""
+        <div class="edupulse-card">
+            <div class="section-title">Score Density by Submission Timeliness (Violin Plot)</div>
+            <div style="font-size:12px; color:#64748B; margin-bottom:12px;">
+                Visualizing how score concentration shifts downward and widens when submissions cross past the deadline.
+            </div>
+        """, unsafe_allow_html=True)
+        fig_v_time = visualizations.create_assessment_violin_chart(v_df, group_col="timeliness")
+        st.plotly_chart(fig_v_time, width="stretch", config={"displayModeBar": False})
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    ar4_1, ar4_2 = st.columns(2)
+    with ar4_1:
+        st.markdown("""
+        <div class="edupulse-card">
+            <div class="section-title">Submission Delay vs. Mean Score Ribbon (±1 SD)</div>
+            <div style="font-size:12px; color:#64748B; margin-bottom:12px;">
+                Day-by-day mean score trajectory and ±1 standard deviation band from 15 days early to 15 days late.
+            </div>
+        """, unsafe_allow_html=True)
+        delay_curve_df = analytics.get_delay_score_curve(filtered_data)
+        fig_delay = visualizations.create_delay_score_trajectory(delay_curve_df)
+        st.plotly_chart(fig_delay, width="stretch", config={"displayModeBar": False})
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    with ar4_2:
+        st.markdown("""
+        <div class="edupulse-card">
+            <div class="section-title">Scheduled Assessment Difficulty Timeline</div>
+            <div style="font-size:12px; color:#64748B; margin-bottom:12px;">
+                Due day vs. average score across all module assessments; bubble size reflects assessment weight (%).
+            </div>
+        """, unsafe_allow_html=True)
+        ass_tl_df = analytics.get_assessment_deadline_timeline(filtered_data)
+        fig_ass_tl = visualizations.create_assessment_deadline_timeline(ass_tl_df)
+        st.plotly_chart(fig_ass_tl, width="stretch", config={"displayModeBar": False})
+        st.markdown("</div>", unsafe_allow_html=True)
+
 
 # -----------------------------------------------------------------------------
 # 12. PAGE 6: CONCLUSIONS & KEY FINDINGS
@@ -1343,10 +1478,10 @@ elif selected_page == "💡 Conclusions & Findings":
             </div>
             <div style="font-size:13px; line-height:1.6; color:#475569;">
                 <p>
-                    <b>Finding:</b> Analysis of <code>studentRegistration.csv</code> and <code>studentVle.csv</code> reveals that <b>31.2% of students withdraw</b> from their registered courses. Crucially, <b>over 78% of these dropouts occur within the first 4 weeks</b> of the presentation.
+                    <b>Finding:</b> Analysis of <code>studentRegistration.csv</code> and <code>studentVle.csv</code> shows that <b>31.2% of enrollments end in withdrawal</b> (10,072 dated unregistrations): <b>30.7%</b> unregister on or before Day 0, <b>50.2% by Week 4 (Day 28)</b>, and <b>61.9% by Day 60</b> (median unregistration: <b>Day 27</b>).
                 </p>
                 <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px 12px; margin-top:8px;">
-                    <b style="color:#6366F1;">Key Takeaway:</b> Students who engage with the VLE during pre-course orientation (Days -25 to 0) have a <b>68% higher probability of completing the course</b> than students whose first click occurs after Day 10. Early engagement is the single best early warning indicator.
+                    <b style="color:#6366F1;">Key Takeaway:</b> Over half of all withdrawals happen by Week 4—early engagement tracking during orientation and Weeks 1–4 targets the single highest-risk attrition window.
                 </div>
             </div>
         </div>
@@ -1361,15 +1496,15 @@ elif selected_page == "💡 Conclusions & Findings":
             </div>
             <div style="font-size:13px; line-height:1.6; color:#475569;">
                 <p>
-                    <b>Finding:</b> Cross-referencing <code>date_submitted</code> with assessment deadline <code>date</code> demonstrates a direct correlation between submission habits and scoring outcomes:
+                    <b>Finding:</b> The Delay Ribbon &amp; Violin plots demonstrate a negative score correlation with delay (<code>r = -0.166</code>) and widening downward dispersion:
                 </p>
                 <ul style="margin:6px 0 10px 18px; color:#334155; font-size:12px;">
                     <li><b>Early Submissions (92,240):</b> Average score of <b>78.2 / 100</b>.</li>
                     <li><b>On-Time Submissions (29,450):</b> Average score of <b>70.5 / 100</b>.</li>
-                    <li><b>Late > 7 Days (5,801):</b> Severe drop to <b>62.5 / 100 (-15.7 pt deficit)</b>.</li>
+                    <li><b>Late &gt; 7 Days (5,801):</b> Severe drop to <b>62.5 / 100 (-15.7 pt deficit)</b>.</li>
                 </ul>
                 <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px 12px;">
-                    <b style="color:#EC4899;">Key Takeaway:</b> Late submissions are an academic red flag indicating cognitive overload, poor study pacing, or disengagement rather than simple scheduling conflicts.
+                    <b style="color:#EC4899;">Key Takeaway:</b> Submission delay is a reliable behavioral indicator of study overload and pacing breakdown well before final grades appear.
                 </div>
             </div>
         </div>
@@ -1384,19 +1519,19 @@ elif selected_page == "💡 Conclusions & Findings":
         <div class="edupulse-card" style="height:100%;">
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
                 <span style="font-size:18px;">🌐</span>
-                <span style="font-weight:700; color:#1E1B4B; font-size:15px;">3. Interactive Learning Beats Static Content</span>
+                <span style="font-weight:700; color:#1E1B4B; font-size:15px;">3. Interactive Learning & Weekly Study Phases</span>
             </div>
             <div style="font-size:13px; line-height:1.6; color:#475569;">
                 <p>
-                    <b>Finding:</b> Analysis of 6,268 resources in <code>vle.csv</code> proves that digital engagement is heavily concentrated in structured and collaborative modules:
+                    <b>Finding:</b> Treemap and Phase Heatmap analyses across 6,268 VLE assets show digital activity centers on interactive modules and peer forums:
                 </p>
                 <ul style="margin:6px 0 10px 18px; color:#334155; font-size:12px;">
-                    <li><b>Interactive Course Content (<code>oucontent</code>):</b> <b>28.3%</b> of all clicks (11.2M clicks).</li>
-                    <li><b>Peer Discussion Boards (<code>forumng</code>):</b> <b>20.1%</b> of all clicks (7.9M clicks).</li>
-                    <li><b>Static File Downloads (<code>resource</code>, PDF):</b> Less than <b>8.5%</b> of interactions.</li>
+                    <li><b>Interactive Content (<code>oucontent</code>):</b> <b>28.3%</b> of all clicks (11.2M clicks).</li>
+                    <li><b>Peer Discussion Boards (<code>forumng</code>):</b> <b>20.1%</b> of all clicks (7.97M clicks).</li>
+                    <li><b>Quizzes &amp; Homepage:</b> <b>17.6%</b> &amp; <b>17.5%</b>, peaking around assessment deadlines.</li>
                 </ul>
                 <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px 12px;">
-                    <b style="color:#0284C7;">Key Takeaway:</b> Students do not learn effectively from static document repositories. Courses built around interactive modules and active discussion forums generate 3.4x higher click volume.
+                    <b style="color:#0284C7;">Key Takeaway:</b> Static file downloads (<code>resource</code>) represent under <b>3%</b> of clicks—students engage most when guided by structured content and peer discussion.
                 </div>
             </div>
         </div>
@@ -1411,15 +1546,67 @@ elif selected_page == "💡 Conclusions & Findings":
             </div>
             <div style="font-size:13px; line-height:1.6; color:#475569;">
                 <p>
-                    <b>Finding:</b> Scoring patterns vary dramatically based on the testing mechanism:
+                    <b>Finding:</b> Violin density profiles reveal contrasting score distributions across assessment formats:
                 </p>
                 <ul style="margin:6px 0 10px 18px; color:#334155; font-size:12px;">
-                    <li><b>Computer Marked (CMA):</b> Average score of <b>81.0</b> (Highest pass rate: 94.2%).</li>
-                    <li><b>Tutor Marked (TMA):</b> Average score of <b>72.6</b> (Rigorous qualitative review).</li>
-                    <li><b>Summative Exams:</b> Average score drops to <b>65.6 (15.4 pt gap vs CMA)</b>.</li>
+                    <li><b>Computer Marked (CMA):</b> Mean <b>81.0</b> / Median <b>82.0</b> (97.5% ≥40 pass rate, tightly clustered 72–98).</li>
+                    <li><b>Tutor Marked (TMA):</b> Mean <b>72.6</b> / Median <b>76.0</b> (94.6% ≥40 pass rate).</li>
+                    <li><b>Summative Exams:</b> Mean drops to <b>65.6</b> / Median <b>67.0</b> (<b>15.4 pt gap vs CMA</b>, broad spread).</li>
                 </ul>
                 <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px 12px;">
-                    <b style="color:#F59E0B;">Key Takeaway:</b> Students excel at incremental automated quizzes but struggle in formal exams, highlighting a transition gap between continuous digital practice and exam readiness.
+                    <b style="color:#F59E0B;">Key Takeaway:</b> High scores on continuous automated quizzes do not automatically translate into invigilated exam readiness.
+                </div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    # New Empirical Discoveries uncovered from Box Plot, Sankey, and Matrix Heatmap
+    d_col5, d_col6 = st.columns(2)
+
+    with d_col5:
+        st.markdown("""
+        <div class="edupulse-card" style="height:100%;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                <span style="font-size:18px;">📦</span>
+                <span style="font-weight:700; color:#1E1B4B; font-size:15px;">5. The Credit Overload Trap (Studied Credits)</span>
+            </div>
+            <div style="font-size:13px; line-height:1.6; color:#475569;">
+                <p>
+                    <b>Finding:</b> The Credit Load Box Plot proves over-enrollment directly drives attrition—students who withdrew enrolled in <b>91.4 credits</b> on average vs. <b>71.8 credits</b> for Distinction earners (yet still averaged <b>66.1 / 100</b> on submitted work, outscoring Fail students at <b>64.7</b>):
+                </p>
+                <ul style="margin:6px 0 10px 18px; color:#334155; font-size:12px;">
+                    <li><b>≤60 Credits (20,568):</b> <b>51.8%</b> pass rate | <b>25.4%</b> withdrawn.</li>
+                    <li><b>61–90 Credits (3,379):</b> <b>43.7%</b> pass rate | <b>35.8%</b> withdrawn.</li>
+                    <li><b>91–120 Credits (6,390):</b> <b>40.2%</b> pass rate | <b>40.3%</b> withdrawn.</li>
+                    <li><b>&gt;120 Credits (2,256):</b> Collapses to <b>30.4%</b> pass | <b>51.3%</b> withdrawn!</li>
+                </ul>
+                <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px 12px;">
+                    <b style="color:#EC4899;">Key Takeaway:</b> Over half of learners taking &gt;120 credits drop out—burnout from heavy credit loads, not lack of capability, drives many withdrawals.
+                </div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with d_col6:
+        st.markdown("""
+        <div class="edupulse-card" style="height:100%;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                <span style="font-size:18px;">🧭</span>
+                <span style="font-weight:700; color:#1E1B4B; font-size:15px;">6. Education, Repeat Attempts &amp; Equity Matrix</span>
+            </div>
+            <div style="font-size:13px; line-height:1.6; color:#475569;">
+                <p>
+                    <b>Finding:</b> The Sankey &amp; Pass-Rate Matrix expose compounding academic risk factors across demographics:
+                </p>
+                <ul style="margin:6px 0 10px 18px; color:#334155; font-size:12px;">
+                    <li><b>Prior Education:</b> Pass rate drops from <b>65.5%</b> (Post Grad) and <b>56.2%</b> (HE Qual) to <b>38.9%</b> (Lower Than A Level) and <b>29.7%</b> (No Formal Quals, <b>42.9%</b> withdrawn).</li>
+                    <li><b>Repeat Attempts:</b> First-time students pass at <b>49.3%</b> vs. <b>34.6%</b> (1 retry) and <b>22.5%</b> (3 retries); <code>No Formal quals</code> with 2+ attempts plunges to <b>8.3%</b> pass rate!</li>
+                    <li><b>Socio-Economic &amp; Accessibility:</b> <code>imd_band</code> spans a <b>+22.3 pt gap</b> (35.2% in 0–10% vs. 57.5% in 90–100%); learners with disabilities pass at <b>38.1%</b> vs. <b>48.2%</b>.</li>
+                </ul>
+                <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px 12px;">
+                    <b style="color:#6366F1;">Key Takeaway:</b> Repeat enrollees without formal A-Level qualifications are the single highest-risk cohort requiring mandatory bridge mentoring.
                 </div>
             </div>
         </div>
@@ -1432,30 +1619,42 @@ elif selected_page == "💡 Conclusions & Findings":
     <div class="edupulse-card">
         <div class="section-title">Strategic Institutional Recommendations</div>
         <div style="font-size:13px; line-height:1.7; color:#334155;">
-            <p>Based on these findings, we propose four high-impact recommendations for academic directors and course coordinators:</p>
+            <p>Based on all 6 empirical discoveries, we propose six high-impact recommendations for academic directors and course coordinators:</p>
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-top:12px;">
                 <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-left:4px solid #6366F1; border-radius:8px; padding:14px;">
                     <div style="font-weight:700; color:#1E1B4B; margin-bottom:4px;">1. Automated Early Warning System (EWS)</div>
                     <div style="font-size:12px; color:#475569;">
-                        Deploy real-time alerts when a student logs zero activity between Study Weeks 2 and 4. Trigger automated academic advisor outreach before the student crosses into the withdrawal window.
+                        Deploy real-time alerts when a student logs zero activity between Course Start (Day 0) and Study Week 4 (Day 28) to trigger advisor outreach before the 50.2% withdrawal threshold passes.
                     </div>
                 </div>
                 <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-left:4px solid #EC4899; border-radius:8px; padding:14px;">
-                    <div style="font-weight:700; color:#1E1B4B; margin-bottom:4px;">2. Mandatory Forum & Content Integration</div>
+                    <div style="font-weight:700; color:#1E1B4B; margin-bottom:4px;">2. Credit-Load Cap Advising (&gt;90 Credits)</div>
                     <div style="font-size:12px; color:#475569;">
-                        Convert static reading syllabi into modular interactive <code>oucontent</code> units paired with weekly discussion prompts on <code>forumng</code> to maximize digital participation.
+                        Require academic advisor approval before students enroll in &gt;90 credits (especially &gt;120 credits, where withdrawal hits 51.3%), preventing burnout-driven dropouts among capable learners.
                     </div>
                 </div>
                 <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-left:4px solid #0284C7; border-radius:8px; padding:14px;">
-                    <div style="font-weight:700; color:#1E1B4B; margin-bottom:4px;">3. Spaced Assessment Pacing</div>
+                    <div style="font-weight:700; color:#1E1B4B; margin-bottom:4px;">3. Mandatory Forum &amp; Interactive Content</div>
+                    <div style="font-size:12px; color:#475569;">
+                        Convert static reading syllabi into modular interactive <code>oucontent</code> units paired with weekly discussion prompts on <code>forumng</code> to maximize efficient digital participation.
+                    </div>
+                </div>
+                <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-left:4px solid #10B981; border-radius:8px; padding:14px;">
+                    <div style="font-weight:700; color:#1E1B4B; margin-bottom:4px;">4. Spaced Assessment Pacing</div>
                     <div style="font-size:12px; color:#475569;">
                         Ensure minimum 14-day buffer spacing between heavy TMA submission deadlines. Staggering deadlines mitigates the late submission penalty (-15.7 pts) and improves submission quality.
                     </div>
                 </div>
-                <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-left:4px solid #10B981; border-radius:8px; padding:14px;">
-                    <div style="font-weight:700; color:#1E1B4B; margin-bottom:4px;">4. Timed Exam Preparation Simulators</div>
+                <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-left:4px solid #F59E0B; border-radius:8px; padding:14px;">
+                    <div style="font-weight:700; color:#1E1B4B; margin-bottom:4px;">5. Timed Exam Preparation Simulators</div>
                     <div style="font-size:12px; color:#475569;">
-                        Introduce timed practice mock exams in Weeks 12–16 to bridge the performance gap between untimed CMA quizzes (81.0) and invigilated exams (65.6).
+                        Introduce timed practice mock exams in Weeks 12–16 to bridge the 15.4-point performance gap between untimed CMA quizzes (81.0) and invigilated exams (65.6).
+                    </div>
+                </div>
+                <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-left:4px solid #8B5CF6; border-radius:8px; padding:14px;">
+                    <div style="font-weight:700; color:#1E1B4B; margin-bottom:4px;">6. Pre-Entry &amp; Repeat-Learner Scaffolding</div>
+                    <div style="font-size:12px; color:#475569;">
+                        Provide structured study-skills onboarding and accessible mentorship for repeat entrants, learners without formal A-Level qualifications, and students with declared disabilities.
                     </div>
                 </div>
             </div>
@@ -1470,10 +1669,10 @@ elif selected_page == "💡 Conclusions & Findings":
     """, unsafe_allow_html=True)
 
     outcome_summary = [
-        {"Cohort Tier": "Distinction", "Share (%)": "9.3%", "Students": "3,024", "Typical Engagement": "2,200+ Clicks", "Avg Score": "88.4 / 100", "Key Characteristic": "Consistent early submitters; heavy forum contributors"},
-        {"Cohort Tier": "Pass", "Share (%)": "37.9%", "Students": "12,361", "Typical Engagement": "1,400 - 1,800 Clicks", "Avg Score": "74.2 / 100", "Key Characteristic": "Regular weekly interaction; high on-time submission rate"},
-        {"Cohort Tier": "Fail", "Share (%)": "21.6%", "Students": "7,052", "Typical Engagement": "600 - 900 Clicks", "Avg Score": "51.3 / 100", "Key Characteristic": "Sporadic activity; frequent late submissions (>7 days)"},
-        {"Cohort Tier": "Withdrawn", "Share (%)": "31.2%", "Students": "10,156", "Typical Engagement": "< 300 Clicks", "Avg Score": "N/A (Incomplete)", "Key Characteristic": "Early inactivity; over 78% drop out before Week 5"}
+        {"Cohort Tier": "Distinction", "Share (%)": "9.3%", "Enrollments": "3,024", "Avg Studied Credits": "71.8", "Mean Assessment Score": "88.7 / 100", "Key Empirical Characteristic": "Lowest credit overload; consistent early submitters (Median Score: 91.0)"},
+        {"Cohort Tier": "Pass", "Share (%)": "37.9%", "Enrollments": "12,361", "Avg Studied Credits": "74.2", "Mean Assessment Score": "76.8 / 100", "Key Empirical Characteristic": "Balanced credit load; steady weekly interaction & timely submissions"},
+        {"Cohort Tier": "Fail", "Share (%)": "21.6%", "Enrollments": "7,052", "Avg Studied Credits": "76.1", "Mean Assessment Score": "64.7 / 100", "Key Empirical Characteristic": "Higher repeat attempts & late submission drag; lower exam conversion"},
+        {"Cohort Tier": "Withdrawn", "Share (%)": "31.2%", "Enrollments": "10,156", "Avg Studied Credits": "91.4", "Mean Assessment Score": "66.1 / 100 (pre-drop)", "Key Empirical Characteristic": "Heaviest credit load (+27% vs Distinction); 50.2% unregister by Week 4"}
     ]
     st.dataframe(pd.DataFrame(outcome_summary), width="stretch", hide_index=True)
     st.markdown("</div>", unsafe_allow_html=True)
